@@ -1,18 +1,23 @@
 import React, { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
-import Sidebar from './Sidebar';
 import { io } from 'socket.io-client';
 import useAppStore from '../../store/useAppStore';
+import useAuthStore from '../../store/authStore';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 
 const DashboardShell = () => {
   const { setSocket, updateMarketData, updateMarketDepth } = useAppStore();
   const queryClient = useQueryClient();
+  const token = useAuthStore(state => state.token);
 
   useEffect(() => {
-    const socket = io('http://localhost:5000');
+    if (!token) return;
+
+    const socket = io('http://localhost:5000', {
+        auth: { token }
+    });
     
     socket.on('connect', () => {
       console.log('Connected to TradeX WS Engine');
@@ -31,19 +36,19 @@ const DashboardShell = () => {
     });
 
     socket.on('portfolio:update', () => {
-        // Wiring placeholder for next phase
+        queryClient.invalidateQueries({ queryKey: ['portfolio', 'summary'] });
+        queryClient.invalidateQueries({ queryKey: ['portfolio', 'holdings'] });
     });
 
     return () => {
       socket.disconnect();
     };
-  }, [setSocket, updateMarketData, updateMarketDepth, queryClient]);
+  }, [setSocket, updateMarketData, updateMarketDepth, queryClient, token]);
 
   return (
     <div className="min-h-screen bg-base text-content">
       <Navbar />
-      <Sidebar />
-      <main className="pl-64 pt-14 min-h-screen h-screen">
+      <main className="pt-14 min-h-screen h-screen">
         <div className="h-full w-full overflow-hidden">
           <Outlet />
         </div>

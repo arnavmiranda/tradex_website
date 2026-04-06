@@ -5,9 +5,7 @@ const mockExchange = require('../services/exchange/mock.service');
 exports.getHoldings = async (req, res) => {
     let userId = req.user && req.user.id ? req.user.id : null;
     if (!userId) {
-        const testUser = await pool.query('SELECT id FROM users LIMIT 1');
-        if (testUser.rows.length) userId = testUser.rows[0].id;
-        else return res.json([]);
+        return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
     }
 
     try {
@@ -32,9 +30,7 @@ exports.getHoldings = async (req, res) => {
 exports.getSummary = async (req, res) => {
     let userId = req.user && req.user.id ? req.user.id : null;
     if (!userId) {
-        const testUser = await pool.query('SELECT id FROM users LIMIT 1');
-        if (testUser.rows.length) userId = testUser.rows[0].id;
-        else return res.json({ totalValue: 0, investedValue: 0, unrealisedPL: 0, availableCash: 0 });
+        return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
     }
 
     try {

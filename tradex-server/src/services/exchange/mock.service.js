@@ -147,9 +147,9 @@ class MockExchangeService extends ExchangeInterface {
           await client.query('COMMIT');
           
           if (this.io) {
-              // Trigger client side TanStack updates independently
-              this.io.emit('order:update', { orderId: order.id, status: 'FILLED', symbol: order.symbol });
-              this.io.emit('portfolio:update', { userId: order.user_id });
+              // Trigger client side TanStack updates independently into private user vaults
+              this.io.to(`user_${order.user_id}`).emit('order:update', { orderId: order.id, status: 'FILLED', symbol: order.symbol });
+              this.io.to(`user_${order.user_id}`).emit('portfolio:update', { userId: order.user_id });
           }
       } catch (e) {
           await client.query('ROLLBACK');

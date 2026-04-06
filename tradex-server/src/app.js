@@ -8,7 +8,11 @@ const portfolioRoutes = require('./routes/portfolio.routes');
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ 
+    origin: 'http://localhost:5173', 
+    credentials: true, 
+    allowedHeaders: ['Content-Type', 'Authorization'] 
+}));
 app.use(express.json());
 
 app.use('/api/v1/auth', authRoutes);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import useAppStore from '../../store/useAppStore';
 import toast from 'react-hot-toast';
-import axios from 'axios';
+import axios from '../../lib/axios';
 
 const OrderForm = ({ symbol }) => {
   const [side, setSide] = useState('BUY');

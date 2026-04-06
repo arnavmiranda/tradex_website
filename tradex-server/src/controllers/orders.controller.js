@@ -5,20 +5,12 @@ const mockExchange = require('../services/exchange/mock.service');
 exports.placeOrder = async (req, res) => {
   // Authentication stub to allow pure flow testing locally
   let userId = req.user && req.user.id ? req.user.id : null;
-  const client = await pool.connect();
 
   if (!userId) {
-     const testUser = await client.query('SELECT id FROM users LIMIT 1');
-     if (testUser.rows.length > 0) {
-         userId = testUser.rows[0].id;
-     } else {
-         const newUsr = await client.query(`
-            INSERT INTO users (email, password_hash, full_name, cash_balance) 
-            VALUES ('test@tradex.local', 'hash', 'Test User', 1000000) RETURNING id
-         `);
-         userId = newUsr.rows[0].id;
-     }
+     return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
   }
+
+  const client = await pool.connect();
 
   const { symbol, side, orderType, quantity, price } = req.body;
 
@@ -85,9 +77,7 @@ exports.placeOrder = async (req, res) => {
 exports.getOrders = async (req, res) => {
     let userId = req.user && req.user.id ? req.user.id : null;
     if (!userId) {
-        const testUser = await pool.query('SELECT id FROM users LIMIT 1');
-        if (testUser.rows.length > 0) userId = testUser.rows[0].id;
-        else return res.json([]);
+        return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
     }
 
     try {

@@ -1,7 +1,8 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axios from '../lib/axios';
 import useAppStore from '../store/useAppStore';
+import useAuthStore from '../store/authStore';
 import PriceCell from '../components/common/PriceCell';
 import { useNavigate } from 'react-router-dom';
 
@@ -16,7 +17,7 @@ const SnapshotRow = ({ symbol, initialLtp, circuit_upper, circuit_lower, name })
     return (
         <tr onClick={() => navigate(`/dashboard/market/${symbol}`)} className="border-b border-[#1F2937]/50 hover:bg-[#0F1629] transition-colors font-mono cursor-pointer group">
             <td className="py-3 px-4">
-                <div className="font-bold text-[#E2E8F0] font-sans group-hover:text-accent transition-colors">{symbol}</div>
+                <div className="font-bold text-blue-400 font-sans group-hover:text-blue-300 group-hover:underline transition-colors">{symbol}</div>
                 <div className="text-[10px] text-gray-500 font-sans truncate w-48">{name}</div>
             </td>
             <td className="py-3 px-4 text-right font-medium">₹<PriceCell value={ltp} formatter={(v) => v.toFixed(2)} /></td>
@@ -28,22 +29,28 @@ const SnapshotRow = ({ symbol, initialLtp, circuit_upper, circuit_lower, name })
 };
 
 const Overview = () => {
+    const token = useAuthStore(state => state.token);
+
     const { data: summary } = useQuery({
         queryKey: ['portfolio', 'summary'],
         queryFn: async () => (await axios.get('http://localhost:5000/api/v1/portfolio/summary')).data,
+        enabled: !!token
     });
 
     const { data: instruments = [] } = useQuery({
         queryKey: ['instruments'],
         queryFn: async () => (await axios.get('http://localhost:5000/api/v1/market/instruments')).data,
+        enabled: !!token
     });
 
     const { data: orders = [] } = useQuery({
         queryKey: ['orders'],
         queryFn: async () => (await axios.get('http://localhost:5000/api/v1/orders')).data,
+        enabled: !!token
     });
 
-    const sumIsPositive = summary?.unrealisedPL >= 0;
+    const pnlVal = summary?.unrealisedPL || 0;
+    const sumColorClass = pnlVal > 0 ? 'text-emerald-500' : pnlVal < 0 ? 'text-rose-500' : 'text-gray-300';
     const displayInstruments = instruments.slice(0, 15);
     const recentOrders = orders.slice(0, 5);
 
@@ -67,8 +74,8 @@ const Overview = () => {
                 </div>
                 <div className="bg-[#0F1629] p-4 rounded border border-[#1F2937] shadow-lg">
                     <p className="text-[11px] text-gray-400 font-bold tracking-widest uppercase font-sans mb-1">Unrealised P&L</p>
-                    <p className={`text-2xl font-mono font-bold ${sumIsPositive ? 'text-emerald' : 'text-red'}`}>
-                        {sumIsPositive ? '+' : ''}₹{summary?.unrealisedPL?.toFixed(2) || '0.00'}
+                    <p className={`text-2xl font-mono font-bold ${sumColorClass}`}>
+                        {pnlVal > 0 ? '+' : ''}₹{pnlVal.toFixed(2)}
                     </p>
                 </div>
             </div>

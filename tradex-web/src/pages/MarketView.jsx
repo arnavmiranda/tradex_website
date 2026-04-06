@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { createChart, CandlestickSeries } from 'lightweight-charts';
 import useAppStore from '../store/useAppStore';
 import PriceCell from '../components/common/PriceCell';
+import TradingPanel from '../components/market/TradingPanel';
 
 const MarketView = () => {
   const { symbol } = useParams();
@@ -103,7 +104,10 @@ const MarketView = () => {
 
   return (
     <div className="flex h-full w-full">
-      {/* LEFT ZONE: Chart */}
+      {/* LEFT ZONE: Trading Panel */}
+      <TradingPanel symbol={symbol} />
+
+      {/* CENTER ZONE: Chart */}
       <div className="flex-1 flex flex-col border-r border-[#1F2937]">
         
         {/* Ribbon Header */}
@@ -160,8 +164,8 @@ const MarketView = () => {
             <div className="w-1/3 text-right">ASK QTY</div>
           </div>
 
-          <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col">
-            <div className="flex-1 flex flex-col justify-end">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col justify-start">
+            <div className="flex flex-col justify-end">
                {depth.asks.slice().reverse().map((ask, i) => (
                   <div key={`ask-${i}`} className="flex justify-between text-[11px] font-mono relative py-1.5 px-6 group hover:bg-[#1F2937]/40 cursor-pointer transition-colors">
                     <div className="absolute inset-y-0 right-0 bg-red/10 group-hover:bg-red/20 transition-colors" style={{ width: `${Math.min((ask.qty/500)*100, 100)}%` }}></div>
@@ -176,7 +180,7 @@ const MarketView = () => {
                SPREAD: <span className="font-mono ml-3 text-gray-300">{depth.asks.length > 0 ? (depth.asks[0].price - depth.bids[0].price).toFixed(2) : '0.00'}</span>
             </div>
 
-            <div className="flex-1 flex flex-col justify-start">
+            <div className="flex flex-col justify-start">
                {depth.bids.map((bid, i) => (
                   <div key={`bid-${i}`} className="flex justify-between text-[11px] font-mono relative py-1.5 px-6 group hover:bg-[#1F2937]/40 cursor-pointer transition-colors">
                     <div className="absolute inset-y-0 left-0 bg-emerald/10 group-hover:bg-emerald/20 transition-colors" style={{ width: `${Math.min((bid.qty/500)*100, 100)}%` }}></div>

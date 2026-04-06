@@ -1,7 +1,9 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axios from '../lib/axios';
 import useAppStore from '../store/useAppStore';
+import useAuthStore from '../store/authStore';
 import PriceCell from '../components/common/PriceCell';
 
 const HoldingRow = ({ holding }) => {
@@ -15,23 +17,25 @@ const HoldingRow = ({ holding }) => {
     
     const pnl = currentValue - invested;
     const pnlPercent = invested > 0 ? (pnl / invested) * 100 : 0;
-    const isPositive = pnl >= 0;
+    const colorClass = pnl > 0 ? 'text-emerald-500' : pnl < 0 ? 'text-rose-500' : 'text-gray-300';
 
     return (
         <tr className="border-b border-[#1F2937]/50 hover:bg-[#0a101d] transition-colors font-mono group">
-            <td className="px-6 py-4 font-bold text-[#E2E8F0] font-sans text-base">{holding.symbol}</td>
+            <td className="px-6 py-4 font-bold text-white font-sans text-base">
+                <Link to={`/dashboard/market/${holding.symbol}`} className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors">{holding.symbol}</Link>
+            </td>
             <td className="px-6 py-4 text-right text-gray-300">{qty}</td>
             <td className="px-6 py-4 text-right">₹{avgCost.toFixed(2)}</td>
             <td className="px-6 py-4 text-right">
-               <PriceCell value={ltp} formatter={(v) => `₹${v.toFixed(2)}`} className={isPositive ? "text-emerald" : "text-red"} />
+               <PriceCell value={ltp} formatter={(v) => `₹${v.toFixed(2)}`} className={colorClass} />
             </td>
             <td className="px-6 py-4 text-right font-semibold">
                ₹<PriceCell value={currentValue} formatter={(v) => v.toFixed(2)} />
             </td>
-            <td className={`px-6 py-4 text-right font-bold ${isPositive ? 'text-emerald' : 'text-red'}`}>
+            <td className={`px-6 py-4 text-right font-bold ${colorClass}`}>
                <PriceCell value={pnl} formatter={(v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`} className="bg-transparent!" />
             </td>
-            <td className={`px-6 py-4 text-right font-bold ${isPositive ? 'text-emerald' : 'text-red'}`}>
+            <td className={`px-6 py-4 text-right font-bold ${colorClass}`}>
                <PriceCell value={pnlPercent} formatter={(v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`} className="bg-transparent!" />
             </td>
         </tr>
@@ -39,18 +43,23 @@ const HoldingRow = ({ holding }) => {
 };
 
 const Portfolio = () => {
+    const token = useAuthStore(state => state.token);
+
     const { data: summary } = useQuery({
         queryKey: ['portfolio', 'summary'],
         queryFn: async () => (await axios.get('http://localhost:5000/api/v1/portfolio/summary')).data,
-        refetchInterval: 10000 // Server poll fallback backing up socket invalidations
+        refetchInterval: 10000, // Server poll fallback backing up socket invalidations
+        enabled: !!token
     });
 
     const { data: holdings = [], isLoading } = useQuery({
         queryKey: ['portfolio', 'holdings'],
-        queryFn: async () => (await axios.get('http://localhost:5000/api/v1/portfolio/holdings')).data
+        queryFn: async () => (await axios.get('http://localhost:5000/api/v1/portfolio/holdings')).data,
+        enabled: !!token
     });
 
-    const sumIsPositive = summary?.unrealisedPL >= 0;
+    const pnlVal = summary?.unrealisedPL || 0;
+    const sumColorClass = pnlVal > 0 ? 'text-emerald-500' : pnlVal < 0 ? 'text-rose-500' : 'text-gray-300';
 
     return (
         <div className="p-8 h-full bg-base text-content overflow-y-auto">
@@ -71,8 +80,8 @@ const Portfolio = () => {
                 </div>
                 <div className="bg-[#0F1629] p-4 rounded border border-[#1F2937] shadow-lg">
                     <p className="text-[11px] text-gray-400 font-bold tracking-widest uppercase font-sans mb-1">Unrealised P&L</p>
-                    <p className={`text-2xl font-mono font-bold ${sumIsPositive ? 'text-emerald' : 'text-red'}`}>
-                        {sumIsPositive ? '+' : ''}₹{summary?.unrealisedPL?.toFixed(2) || '0.00'}
+                    <p className={`text-2xl font-mono font-bold ${sumColorClass}`}>
+                        {pnlVal > 0 ? '+' : ''}₹{pnlVal.toFixed(2)}
                     </p>
                 </div>
             </div>

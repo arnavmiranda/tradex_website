@@ -4,6 +4,7 @@ const { Server } = require('socket.io');
 const app = require('./src/app');
 const pool = require('./src/config/database');
 const mockExchange = require('./src/services/exchange/mock.service');
+const jwt = require('jsonwebtoken');
 
 const PORT = process.env.PORT || 5000;
 
@@ -19,6 +20,24 @@ pool.query('SELECT NOW()', (err, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*' }
+});
+
+// Auth middleware to strictly sandbox the instance
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) {
+    return next(new Error("Authentication error: No token provided"));
+  }
+
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) {
+      console.error("Socket authentication failed: Invalid token", err.message);
+      return next(new Error("Authentication error: Invalid token"));
+    }
+    socket.userId = decoded.id;
+    socket.join(`user_${decoded.id}`);
+    next();
+  });
 });
 
 // Setup sockets and subscriptions

@@ -1,24 +1,36 @@
-import React, { useState } from 'react';
-import { Search, Bell, User } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Search, User, LogOut } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axios from '../../lib/axios';
 import useDebounce from '../../hooks/useDebounce';
+import useAuthStore from '../../store/authStore';
 
 const Navbar = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const navigate = useNavigate();
+  const dropdownRef = useRef(null);
+
+  const { user, logout, token } = useAuthStore();
 
   const { data: searchResults = [], isLoading } = useQuery({
     queryKey: ['search', debouncedSearchTerm],
     queryFn: async () => {
       if (!debouncedSearchTerm) return [];
-      const res = await axios.get(`http://localhost:5000/api/v1/market/search?q=${debouncedSearchTerm}`);
+      const res = await axios.get(`/market/search?q=${debouncedSearchTerm}`);
       return res.data;
     },
-    enabled: debouncedSearchTerm.length > 0
+    enabled: debouncedSearchTerm.length > 0 && !!token
+  });
+
+  const { data: summary } = useQuery({
+    queryKey: ['portfolio', 'summary'],
+    queryFn: async () => (await axios.get('/portfolio/summary')).data,
+    enabled: !!token
   });
 
   const handleSelect = (symbol) => {
@@ -26,6 +38,21 @@ const Navbar = () => {
       setIsFocused(false);
       navigate(`/dashboard/market/${symbol}`);
   };
+
+  const handleLogout = () => {
+      logout();
+      navigate('/login');
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [dropdownRef]);
 
   return (
     <nav className="h-14 border-b border-[#0F1629] bg-base flex items-center justify-between px-4 fixed top-0 w-full z-50">
@@ -76,14 +103,36 @@ const Navbar = () => {
       <div className="flex items-center space-x-6">
         <div className="text-sm border-r border-[#0F1629] pr-6 hidden sm:flex items-center">
           <span className="text-gray-400 mr-2">Available funds:</span>
-          <span className="font-mono text-emerald">₹1,00,000.00</span>
+          <span className="font-mono font-bold text-emerald">
+             ₹{summary?.availableCash?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+          </span>
         </div>
-        <button className="text-gray-400 hover:text-content transition-colors">
-          <Bell className="h-5 w-5" />
-        </button>
-        <button className="h-8 w-8 bg-surface rounded-full flex items-center justify-center hover:border border-accent transition-colors">
-          <User className="h-4 w-4 text-gray-300" />
-        </button>
+        
+        <div className="relative" ref={dropdownRef}>
+          <button 
+            onClick={() => setIsProfileOpen(!isProfileOpen)}
+            className="h-8 w-8 bg-surface rounded-full flex items-center justify-center hover:border-accent border border-transparent transition-colors focus:outline-none"
+          >
+            <User className="h-4 w-4 text-gray-300" />
+          </button>
+
+          {isProfileOpen && (
+            <div className="absolute right-0 mt-2 w-56 bg-[#0F1629] border border-[#1F2937] rounded-md shadow-2xl z-50 py-2">
+              <div className="px-4 py-3 border-b border-[#1F2937]/60">
+                <p className="text-sm font-semibold text-white truncate">{user?.full_name || 'TradeX User'}</p>
+                <p className="text-xs text-gray-400 truncate">{user?.email || 'N/A'}</p>
+              </div>
+              <div className="px-2 py-2">
+                <button 
+                  onClick={handleLogout}
+                  className="w-full text-left px-3 py-2 text-sm text-red flex items-center rounded hover:bg-red/10 transition-colors"
+                >
+                  <LogOut className="w-4 h-4 mr-2" /> Log Out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );

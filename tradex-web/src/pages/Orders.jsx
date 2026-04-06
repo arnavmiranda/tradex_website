@@ -1,14 +1,19 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import axios from 'axios';
+import axios from '../lib/axios';
+import useAuthStore from '../store/authStore';
 
 const Orders = () => {
+    const token = useAuthStore(state => state.token);
+
     const { data: orders = [], isLoading } = useQuery({
         queryKey: ['orders'],
         queryFn: async () => {
             const res = await axios.get('http://localhost:5000/api/v1/orders');
             return res.data;
-        }
+        },
+        enabled: !!token
     });
 
     return (
@@ -34,7 +39,9 @@ const Orders = () => {
                         {orders.map((o) => (
                             <tr key={o.id} className="border-b border-[#1F2937]/50 hover:bg-[#0a101d] transition-colors font-mono">
                                 <td className="px-6 py-4 text-gray-400">{new Date(o.placed_at).toLocaleTimeString()}</td>
-                                <td className="px-6 py-4 font-bold text-[#E2E8F0] font-sans text-base">{o.symbol}</td>
+                                <td className="px-6 py-4 font-bold text-white font-sans text-base">
+                                   <Link to={`/dashboard/market/${o.symbol}`} className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors">{o.symbol}</Link>
+                                </td>
                                 <td className="px-6 py-4">
                                   <span className={`px-2 py-0.5 rounded text-[10px] font-bold tracking-widest ${o.side === 'BUY' ? 'bg-emerald/20 text-emerald' : 'bg-red/20 text-red'}`}>{o.side}</span>
                                   <span className="ml-2 text-[11px] text-gray-500 font-bold">{o.order_type}</span>

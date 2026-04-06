@@ -1,75 +1,96 @@
 import React, { useState } from 'react';
-import { useForm } from 'react-form'; // stub
-import { useForm as useRHForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import toast from 'react-hot-toast';
+import axios from '../lib/axios';
+import useAuthStore from '../store/authStore';
 
-const schema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters')
+const loginSchema = z.object({
+  email: z.string().email({ message: 'Valid email is required' }),
+  password: z.string().min(1, { message: 'Password is required' }),
 });
 
 const Login = () => {
-  const { register, handleSubmit, formState: { errors } } = useRHForm({
-    resolver: zodResolver(schema)
-  });
-  const { login, loading, error } = useAuth();
   const navigate = useNavigate();
+  const setAuthData = useAuthStore((state) => state.login);
+  const [loading, setLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+  });
 
   const onSubmit = async (data) => {
     try {
-      await login(data.email, data.password);
-      navigate('/dashboard');
+      setLoading(true);
+      const res = await axios.post('/auth/login', data);
+      setAuthData(res.data.user, res.data.token);
+      toast.success('Login successful!');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      // Error is handled by hook
+      if (err.response && err.response.data && err.response.data.error) {
+        toast.error(err.response.data.error);
+      } else {
+        toast.error('An unexpected error occurred during login');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-base flex flex-col justify-center items-center p-4" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 0)', backgroundSize: '24px 24px' }}>
-      <div className="w-full max-w-md bg-surface p-8 rounded-lg border border-gray-800 shadow-2xl">
-        <h2 className="text-2xl font-sans font-bold text-content mb-6 text-center tracking-wide">Login to TradeX</h2>
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-xl p-8 shadow-2xl">
+        <h2 className="text-3xl font-bold text-white mb-6 text-center">Login to TradeX</h2>
         
-        {error && <div className="mb-4 p-3 bg-red/10 border border-red/20 text-red text-sm rounded">{error}</div>}
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-sm text-gray-400 mb-1">Email</label>
-            <input 
+            <label className="block text-slate-400 text-sm font-medium mb-1" htmlFor="email">
+              Email Address
+            </label>
+            <input
+              id="email"
+              type="email"
+              className="w-full bg-slate-not border border-slate-700 bg-slate-800 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="you@example.com"
               {...register('email')}
-              className="w-full bg-base border border-gray-700 rounded p-2.5 text-content focus:border-blue focus:outline-none focus:ring-1 focus:ring-blue transition-colors"
-              placeholder="name@example.com"
             />
-            {errors.email && <p className="text-red text-xs mt-1">{errors.email.message}</p>}
-          </div>
-          
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm text-gray-400">Password</label>
-              <a href="#" className="text-xs text-blue hover:text-blue/80">Forgot password?</a>
-            </div>
-            <input 
-              type="password"
-              {...register('password')}
-              className="w-full bg-base border border-gray-700 rounded p-2.5 text-content focus:border-blue focus:outline-none focus:ring-1 focus:ring-blue transition-colors"
-              placeholder="••••••••"
-            />
-            {errors.password && <p className="text-red text-xs mt-1">{errors.password.message}</p>}
+            {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>}
           </div>
 
-          <button 
-            type="submit" 
+          <div>
+            <label className="block text-slate-400 text-sm font-medium mb-1" htmlFor="password">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              className="w-full bg-slate-not border border-slate-700 bg-slate-800 text-white rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="********"
+              {...register('password')}
+            />
+            {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>}
+          </div>
+
+          <button
+            type="submit"
             disabled={loading}
-            className="w-full bg-blue hover:bg-blue/90 text-white font-medium py-2.5 rounded transition-colors disabled:opacity-50"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors disabled:opacity-50"
           >
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? 'Logging in...' : 'Sign In'}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-gray-400">
-          Don't have an account? <Link to="/register" className="text-blue hover:text-blue/80">Register</Link>
+        <p className="mt-6 text-center text-slate-400 text-sm">
+          Don't have an account?{' '}
+          <Link to="/register" className="text-blue-500 hover:text-blue-400 font-medium">
+            Register here
+          </Link>
         </p>
       </div>
     </div>
